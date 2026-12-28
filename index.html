@@ -26,6 +26,7 @@ button{font:inherit;font-size:14px;border:1px solid #a5b0bd;background:#fff;bord
 button:disabled{color:#8a95a3;background:#eef1f4;border-color:var(--line);cursor:not-allowed}
 ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:7px}
 li{background:var(--soft);border-radius:8px;padding:9px 12px;font-size:15px}
+ul.top{margin:0 0 12px}
 li.err{background:#fdecea;color:#8c1d16;font-weight:600}
 @media(max-width:480px){.two.k{grid-template-columns:1fr}}
 </style></head><body><main>
@@ -37,8 +38,8 @@ li.err{background:#fdecea;color:#8c1d16;font-weight:600}
 <label class="opt"><input type="radio" name="kind" value="study"><span>41조 국외자율연수<small>교수학습자료 수집, 어학연수, 초청·단체 연수</small></span></label></div></fieldset>
 <fieldset class="two"><label><span class="lab">나라</span><input type="text" id="country" placeholder="예: 태국"></label>
 <label id="subBox"><span class="lab">교과</span><input type="text" id="subject" value="수학"></label></fieldset>
-<fieldset><legend>출국</legend><div class="when"><input type="date" id="depD" aria-label="출국 날짜"><select id="depH" aria-label="출국 시"></select><select id="depM" aria-label="출국 분"></select></div></fieldset>
-<fieldset><legend>귀국</legend><div class="when"><input type="date" id="arrD" aria-label="귀국 날짜"><select id="arrH" aria-label="귀국 시"></select><select id="arrM" aria-label="귀국 분"></select></div></fieldset>
+<fieldset><legend>출국 (한국 출발 시간)</legend><div class="when"><input type="date" id="depD" aria-label="출국 날짜"><select id="depH" aria-label="출국 시"></select><select id="depM" aria-label="출국 분"></select></div></fieldset>
+<fieldset><legend>귀국 (한국 도착 시간)</legend><div class="when"><input type="date" id="arrD" aria-label="귀국 날짜"><select id="arrH" aria-label="귀국 시"></select><select id="arrM" aria-label="귀국 분"></select></div></fieldset>
 </section>
 <section aria-live="polite"><h2>나이스에 이렇게 넣으세요</h2><div id="out"></div></section>
 </main><script>
@@ -114,17 +115,18 @@ function calc(i){
  if(sd+st>=ed+et)return{n:0,title:'국외여행으로 올릴 기간이 없습니다',rows:[],err,tip:['근무시간과 겹치지 않는 여행입니다. 올릴 복무가 있는지 교감 선생님께 확인하세요.',...tip]};
  const used=[];for(let d=sd;d<=ed;d=add(d,1))if(!rest(d))used.push(d);
  const n=used.length,c=(i.country||'').trim(),trip=`${c||'나라 이름'}(여행기간: ${fmt(i.depD)} ${i.depT}~${fmt(i.arrD)} ${i.arrT})`;
- if(!c)err.push('나라를 적어야 여행기간을 복사할 수 있습니다.');
+ const need=c?'':'나라를 적어야 여행기간을 복사할 수 있습니다.';
  const rows=[['근무상황',!n?'기타':study?'연수 - 교육공무원법제41조연수':'연가'],['시작',`${fmt(sd)} ${st}`],['종료',`${fmt(ed)} ${et}`]];
  if(!n){
   rows.push(['사유',trip]);
   if(alt)tip.push(`시간을 바꾸면 평일이 들어가므로 근무상황도 기타가 아니라 ${study?'41조 연수':'연가'}로 올리세요.`);
   tip.unshift('주말과 공휴일만 쓰는 여행은 기타로 올립니다. 결재선은 교감 선생님께 확인하세요.');
-  return{n,sd,st,ed,et,lock:c?'':trip,title:'기타로 상신',rows,err,tip};
+  return{n,sd,st,ed,et,lock:c?'':trip,need,title:'기타로 상신',rows,err,tip};
  }
  const cls=used.filter(d=>!free(d)),bad=used.filter(d=>WORK.has(d)),home=used.filter(d=>free(d)&&!WORK.has(d));
  if(bad.length)err.push(`전 교사 출근일과 겹칩니다: ${bad.map(sh).join(', ')}`);
  if(cls.length)err.push(`휴업일이 아닌 날이 있습니다: ${cls.map(sh).join(', ')}. `+(study?'41조 국외연수는 휴업일에만 갈 수 있습니다.':'교감 선생님과 먼저 상의하세요.'));
+ if(study&&cls.length)return{n,sd,st,ed,et,title:'41조로 올릴 수 없습니다',rows:[],err,tip:['날짜를 다시 확인하거나 교감 선생님과 먼저 상의하세요.']};
  if(study){
   const s=(i.subject||'').trim().replace(/과$/,'')||'00';
   rows.push(['사유',`국외자율연수(${s}과 교수학습자료 수집)`],['목적지',trip],['첨부','국외 자율연수 계획서'],['결재선','본인 - 미래연구부장 - 교감 - 교장']);
@@ -132,7 +134,7 @@ function calc(i){
  }else rows.push(['사유',trip],['사유 선택',cls.length?'수업일에 해당하는 호':'휴업일'],['결재선','본인 - 교무기획부장 - 교감 - 교장']);
  tip.unshift(`주말이 끼어도 한 건으로 올리고, 일수 칸이 ${n}일인지 확인하세요.`);
  if(home.length)tip.push(`자택 41조에서 뺄 날: ${home.map(sh).join(', ')}`);
- return{n,sd,st,ed,et,lock:c?'':trip,title:`${study?'41조':'연가'} ${n}일`,rows,err,tip};
+ return{n,sd,st,ed,et,lock:c?'':trip,need,title:`${study?'41조':'연가'} ${n}일`,rows,err,tip};
 }
 /*END*/
 const $=s=>document.querySelector(s),val=n=>$(`input[name=${n}]:checked`).value;
@@ -146,9 +148,10 @@ function draw(){
  $('#subBox').hidden=i.kind!=='study';
  const r=calc(i),o=$('#out');o.replaceChildren();
  if(r.stop){o.append(el('p','',r.stop));return}
+ if(r.err.length){const w=el('ul','top');r.err.forEach(t=>w.append(el('li','err',t)));o.append(w)}
  o.append(el('p','big',r.title));
  r.rows.forEach(([k,v])=>{const w=el('div','row');w.append(el('span','',k),el('p','',v));if(k==='사유'||k==='목적지'){const b=el('button','','복사');b.type='button';b.setAttribute('aria-label',k+' 복사');b.disabled=v===r.lock;b.onclick=()=>copy(v,b);w.append(b)}o.append(w)});
- const u=el('ul');r.err.forEach(t=>u.append(el('li','err',t)));r.tip.forEach(t=>u.append(el('li','',t)));o.append(u);
+ const u=el('ul');if(r.need)u.append(el('li','err',r.need));r.tip.forEach(t=>u.append(el('li','',t)));o.append(u);
 }
 document.addEventListener('input',draw);draw();
 </script></body></html>
